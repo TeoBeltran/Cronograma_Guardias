@@ -754,19 +754,22 @@
   }
 
   function findWeekendConflicts(newWeekend){
-    var seen = {};
+    var seenByRole = {guardia:{}, apoyo:{}};
     WEEKEND_WEEKS.forEach(function(w){
       var wk = newWeekend[w] || {};
       ["guardia","apoyo"].forEach(function(role){
         var t = wk[role];
         if(!t) return;
-        seen[t] = seen[t] || [];
-        seen[t].push(w+1);
+        seenByRole[role][t] = seenByRole[role][t] || [];
+        seenByRole[role][t].push(w+1);
       });
     });
     var conflicts = [];
-    Object.keys(seen).forEach(function(t){
-      if(seen[t].length > 1) conflicts.push({tech:t, weeks:seen[t]});
+    ["guardia","apoyo"].forEach(function(role){
+      Object.keys(seenByRole[role]).forEach(function(t){
+        var weeks = seenByRole[role][t];
+        if(weeks.length > 1) conflicts.push({tech:t, role:role, weeks:weeks});
+      });
     });
     return conflicts;
   }
@@ -829,7 +832,8 @@
 
       var warnBody = '<p class="modal-hint" style="margin-bottom:6px;">Antes de guardar, revisá esto:</p>'
         + '<ul class="conflict-list">' + conflicts.map(function(c){
-            return '<li><b>'+c.tech+'</b> queda asignado a más de un fin de semana: semanas '+joinSpanish(c.weeks)+'.</li>';
+            var roleLabel = c.role === "guardia" ? "guardia principal" : "apoyo";
+            return '<li><b>'+c.tech+'</b> queda como <b>'+roleLabel+'</b> en más de un fin de semana: semanas '+joinSpanish(c.weeks)+'.</li>';
           }).join("") + '</ul>'
         + '<p class="modal-hint" style="margin-top:12px;">Podés guardarlo igual, o volver a editar las guardias.</p>';
       var warnFoot = '<button class="btn" id="ga-back" type="button">Volver a editar</button>'
